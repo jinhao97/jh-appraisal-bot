@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { createClient } from '@/lib/supabase/client';
 
 export const SignInForm = ({ next }: { next?: string }) => {
   const router = useRouter();
@@ -20,24 +19,40 @@ export const SignInForm = ({ next }: { next?: string }) => {
     setStatus('signing-in');
     setErrorMessage(null);
 
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
+    const formData = new FormData();
+    formData.set('email', email);
+    formData.set('password', password);
+    if (next) formData.set('next', next);
+
+    const response = await fetch('/api/auth/sign-in', {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+      body: formData,
     });
 
-    if (error) {
+    const result = (await response.json().catch(() => ({}))) as {
+      error?: string;
+      redirectTo?: string;
+    };
+
+    if (!response.ok) {
       setStatus('error');
-      setErrorMessage(error.message);
+      setErrorMessage(result.error ?? 'Could not sign in. Check your credentials.');
       return;
     }
 
-    router.replace(next ?? '/');
+    router.replace(result.redirectTo ?? next ?? '/');
     router.refresh();
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+    <form
+      method="post"
+      action="/api/auth/sign-in"
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-3"
+    >
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       <label htmlFor="email" className="text-muted text-xs tracking-wide uppercase">
         Email
       </label>

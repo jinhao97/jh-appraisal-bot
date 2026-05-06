@@ -1,0 +1,5 @@
+{
+  "framework": "container",
+  "handle": "jh-playground/appraisal-bot",
+  "port": 3000
+}
